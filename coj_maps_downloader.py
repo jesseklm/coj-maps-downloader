@@ -151,19 +151,20 @@ class MainWindow(Ui_MainWindow):
             self.set_map_status(i, 'mismatch')
             return False
 
-    async def download_map(self, i, map_file, map_hash, map_file_path):
+    async def download_map(self, i, map_data, map_file_path):
         self.set_map_status(i, 'downloading')
-        buf, h = await download_sha256(self.comboBoxSource.currentData()['maps'] + map_file)
-        if h != map_hash:
+        buf, h = await download_sha256(map_data['url'], follow_redirects=True)
+        if h != map_data['sha256']:
             self.set_map_status(i, 'download mismatch')
             return
         self.set_map_status(i, 'writing')
         await write_bytesio_to_file(map_file_path, buf)
         self.set_map_status(i, 'ok')
 
-    async def process_map(self, maps_path, map_file, map_hash, i, download=True):
+    async def process_map(self, maps_path, map_file, map_data, i, download=True):
         async with self.sem:
             map_file_path = maps_path / map_file
+            map_hash = map_data['sha256']
             if map_file_path.exists():
                 if await self.check_map_hash(map_file_path, map_hash, i) or (not download):
                     return
@@ -175,7 +176,7 @@ class MainWindow(Ui_MainWindow):
                 if not download:
                     self.set_map_status(i, 'missing')
                     return
-            await self.download_map(i, map_file, map_hash, map_file_path)
+            await self.download_map(i, map_data, map_file_path)
 
     def get_maps_path(self, create=False) -> Path | None:
         coj_path = self.get_selected_coj_folder()
@@ -204,9 +205,24 @@ class MainWindow(Ui_MainWindow):
         except httpx.HTTPError as e:
             self.statusbar.showMessage(str(e))
             return
-        self.map_dict = json.loads(response.text)
+        json_response = json.loads(response.text)
+        self.map_dict = {}
+        if isinstance(json_response, dict):
+            if json_response.get('schema', 1) == 2:
+                for map_entry in json_response['maps']:
+                    self.map_dict[map_entry['file']] = map_entry
+                    map_entry.pop('file', None)
+            else:
+                for map_file_name, map_file_hash in json_response.items():
+                    self.map_dict[map_file_name] = {
+                        'sha256': map_file_hash,
+                        'url': self.comboBoxSource.currentData()['maps'] + map_file_name,
+                    }
+        else:
+            self.statusbar.showMessage('manifest is no dict!')
+            return
         self.map_source = self.comboBoxSource.currentText()
-        for map_file, map_hash in self.map_dict.items():
+        for map_file, map_data in self.map_dict.items():
             self.add_row({'map': map_file})
         self.tableWidget.resizeColumnsToContents()
         self.tableWidget.scrollToBottom()
@@ -230,8 +246,8 @@ class MainWindow(Ui_MainWindow):
             return
         self.scroll_up()
         async with asyncio.TaskGroup() as tg:
-            for i, (map_file, map_hash) in enumerate(self.map_dict.items()):
-                tg.create_task(self.process_map(maps_path, map_file, map_hash, i, download=False))
+            for i, (map_file, map_data) in enumerate(self.map_dict.items()):
+                tg.create_task(self.process_map(maps_path, map_file, map_data, i, download=False))
         self.tableWidget.scrollToBottom()
         self.statusbar.showMessage('maps checked!')
         self.enable_input()
@@ -248,8 +264,8 @@ class MainWindow(Ui_MainWindow):
             return
         self.scroll_up()
         async with asyncio.TaskGroup() as tg:
-            for i, (map_file, map_hash) in enumerate(self.map_dict.items()):
-                tg.create_task(self.process_map(maps_path, map_file, map_hash, i))
+            for i, (map_file, map_data) in enumerate(self.map_dict.items()):
+                tg.create_task(self.process_map(maps_path, map_file, map_data, i))
         self.tableWidget.scrollToBottom()
         self.statusbar.showMessage('maps updated!')
         self.enable_input()

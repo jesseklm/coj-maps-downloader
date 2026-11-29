@@ -4,8 +4,7 @@ CUSTOM_MAP_SOURCES = {
         'maps': 'https://raw.githubusercontent.com/AlfredoAnonym/CoJ-BiB-CustomMaps/refs/heads/main/CoJ2/Data/MapsNet/'
     },
     'roozbehghazavi/coj2-maps-irancoj': {
-        'manifest': 'https://raw.githubusercontent.com/roozbehghazavi/coj2-maps-irancoj/refs/heads/main/manifest.json',
-        'maps': 'https://raw.githubusercontent.com/roozbehghazavi/coj2-maps-irancoj/refs/heads/main/MapsNet/'
+        'manifest': 'https://raw.githubusercontent.com/roozbehghazavi/IranCoJLauncher-Hub/refs/heads/main/catalog.json',
     }
 }
 WINDOWS_REG_KEYS = ((r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 21980', 'InstallLocation'),

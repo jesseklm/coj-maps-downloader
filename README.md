@@ -17,7 +17,7 @@
 ## Sources
 ### Custom Maps
 * https://github.com/AlfredoAnonym/CoJ-BiB-CustomMaps
-* https://github.com/roozbehghazavi/coj2-maps-irancoj
+* https://github.com/roozbehghazavi/IranCoJLauncher-Hub
 ### Server List Mod
 * https://github.com/AlfredoAnonym/COJ-BiB-Server-List-Mod
 
